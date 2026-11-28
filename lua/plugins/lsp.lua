@@ -141,6 +141,37 @@ vim.lsp.config("roslyn_ls", {
             dotnet_navigate_to_decompiled_sources = true, -- the actual decompilation toggle
         },
     },
+    -- Replaces lspconfig's on_attach. Upstream's BufWritePost/InsertLeave
+    -- diagnostic refresh holds on to the client object and never removes itself,
+    -- so after roslyn crashes or restarts, get_client_by_id() returns nil and
+    -- every save throws "attempt to index a nil value". It also skips
+    -- re-registering for the new client. This version clears and recreates the
+    -- autocmd on each attach and deletes it once its client is gone.
+    on_attach = function(client, bufnr)
+        local group = vim.api.nvim_create_augroup("roslyn_ls_refresh", { clear = false })
+        vim.api.nvim_clear_autocmds({ group = group, buffer = bufnr })
+        vim.api.nvim_create_autocmd({ "BufWritePost", "InsertLeave" }, {
+            group = group,
+            buffer = bufnr,
+            desc = "roslyn_ls: refresh diagnostics",
+            callback = function()
+                local c = vim.lsp.get_client_by_id(client.id)
+                if not c then
+                    return true -- client gone: drop this autocmd
+                end
+                for buf in pairs(c.attached_buffers) do
+                    if vim.api.nvim_buf_is_loaded(buf) then
+                        c:request(
+                            "textDocument/diagnostic",
+                            { textDocument = vim.lsp.util.make_text_document_params(buf) },
+                            nil,
+                            buf
+                        )
+                    end
+                end
+            end,
+        })
+    end,
 })
 
 -- LSP keymaps on attach (apply to every server, including Roslyn for .cs files)

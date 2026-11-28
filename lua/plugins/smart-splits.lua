@@ -45,23 +45,34 @@ vim.api.nvim_create_autocmd({ "VimLeave", "VimSuspend" }, {
     end,
 })
 
-vim.keymap.set("n", "<C-h>", ss.move_cursor_left, { desc = "Window/pane left" })
-vim.keymap.set("n", "<C-j>", ss.move_cursor_down, { desc = "Window/pane down" })
-vim.keymap.set("n", "<C-k>", ss.move_cursor_up, { desc = "Window/pane up" })
-vim.keymap.set("n", "<C-l>", ss.move_cursor_right, { desc = "Window/pane right" })
+-- Inside fleet's embedded multiplexer ($FLEET_MUX set), fleet owns Ctrl+h/j/k/l:
+-- it routes the chord to nvim or moves fleet-pane focus itself. smart-splits can
+-- only hand off to tmux/WezTerm, so its maps dead-end at nvim's edge there. Use
+-- fleet's generated keybinds instead (normal-mode <C-w>h/j/k/l, no terminal-mode
+-- focus maps) — regenerate with `fleet apply-keybinds`. Loaded at the bottom of
+-- this file so it wins; tmux/WezTerm sessions keep the smart-splits setup.
+local in_fleet = vim.env.FLEET_MUX ~= nil
+local fleet_keys = vim.fn.expand("~/.config/fleet/fleet-keys.lua")
 
--- Terminal-mode nav. Exit terminal mode explicitly before moving — Claude/omp
--- treat a <cmd> mapping as raw text and would leak it into the prompt.
-local function term_nav(move)
-    return function()
-        vim.cmd("stopinsert")
-        move()
+if not in_fleet then
+    vim.keymap.set("n", "<C-h>", ss.move_cursor_left, { desc = "Window/pane left" })
+    vim.keymap.set("n", "<C-j>", ss.move_cursor_down, { desc = "Window/pane down" })
+    vim.keymap.set("n", "<C-k>", ss.move_cursor_up, { desc = "Window/pane up" })
+    vim.keymap.set("n", "<C-l>", ss.move_cursor_right, { desc = "Window/pane right" })
+
+    -- Terminal-mode nav. Exit terminal mode explicitly before moving — Claude/omp
+    -- treat a <cmd> mapping as raw text and would leak it into the prompt.
+    local function term_nav(move)
+        return function()
+            vim.cmd("stopinsert")
+            move()
+        end
     end
+    vim.keymap.set("t", "<C-h>", term_nav(ss.move_cursor_left), { desc = "Window/pane left" })
+    vim.keymap.set("t", "<C-j>", term_nav(ss.move_cursor_down), { desc = "Window/pane down" })
+    vim.keymap.set("t", "<C-k>", term_nav(ss.move_cursor_up), { desc = "Window/pane up" })
+    vim.keymap.set("t", "<C-l>", term_nav(ss.move_cursor_right), { desc = "Window/pane right" })
 end
-vim.keymap.set("t", "<C-h>", term_nav(ss.move_cursor_left), { desc = "Window/pane left" })
-vim.keymap.set("t", "<C-j>", term_nav(ss.move_cursor_down), { desc = "Window/pane down" })
-vim.keymap.set("t", "<C-k>", term_nav(ss.move_cursor_up), { desc = "Window/pane up" })
-vim.keymap.set("t", "<C-l>", term_nav(ss.move_cursor_right), { desc = "Window/pane right" })
 
 -- Alt+h/j/k/l resizes the current split — in terminal mode too, so the Claude
 -- panel can be grown/shrunk without <C-\><C-n> first (resize doesn't move the
@@ -87,8 +98,13 @@ end
 -- To leave an AI buffer up/down/right otherwise: <C-\><C-n> then Ctrl+j/k/l.
 -- NB: TermOpen (not FileType=toggleterm) — claudecode's terminal has no
 -- toggleterm filetype, so a FileType autocmd never fired for it.
+-- Skipped under fleet: there are no global t-mode nav maps to shadow, and a
+-- passthrough map would swallow the chord before fleet can move focus.
 vim.api.nvim_create_autocmd("TermOpen", {
     callback = function(ev)
+        if in_fleet then
+            return
+        end
         vim.defer_fn(function()
             if not vim.api.nvim_buf_is_valid(ev.buf) then
                 return
@@ -112,3 +128,15 @@ vim.api.nvim_create_autocmd("TermOpen", {
         end, 50)
     end,
 })
+
+-- fleet keybinds last, so they override the resize maps above with fleet's own.
+if in_fleet and vim.uv.fs_stat(fleet_keys) then
+    local ok, keys = pcall(dofile, fleet_keys)
+    if ok and type(keys) == "table" and keys.setup then
+        keys.setup()
+    else
+        vim.schedule(function()
+            vim.notify("fleet-keys.lua failed to load: " .. tostring(keys), vim.log.levels.WARN)
+        end)
+    end
+end

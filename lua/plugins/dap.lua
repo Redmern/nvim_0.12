@@ -81,6 +81,53 @@ dap.adapters.coreclr = netcoredbg
 dap.adapters.netcoredbg = netcoredbg
 vim.opt.switchbuf:append("useopen")
 
+-- Where dap shows the stopped frame. The built-in "uselast" calls
+-- nvim_win_set_buf on the previous window even when it has 'winfixbuf'
+-- (neotest output/summary, neo-tree), which throws E1513. Pick a safe window:
+-- 1) one already showing the target buffer, 2) a normal editable window,
+-- 3) otherwise vsplit from the current one.
+local function dap_safe_switchbuf(bufnr, line, column)
+    local function usable(win)
+        return vim.api.nvim_win_get_config(win).relative == ""
+            and not vim.wo[win].winfixbuf
+            and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
+    end
+    local wins = vim.api.nvim_tabpage_list_wins(0)
+    local target
+    for _, w in ipairs(wins) do
+        if vim.api.nvim_win_get_buf(w) == bufnr and vim.api.nvim_win_get_config(w).relative == "" then
+            target = w
+            break
+        end
+    end
+    if not target then
+        local cur, prev = vim.api.nvim_get_current_win(), vim.fn.win_getid(vim.fn.winnr("#"))
+        for _, w in ipairs(vim.list_extend({ cur, prev }, wins)) do
+            if w ~= 0 and vim.api.nvim_win_is_valid(w) and usable(w) then
+                target = w
+                break
+            end
+        end
+    end
+    if not target then
+        -- can't split from a float; hop to the first regular window first
+        for _, w in ipairs(wins) do
+            if vim.api.nvim_win_get_config(w).relative == "" then
+                vim.api.nvim_set_current_win(w)
+                break
+            end
+        end
+        vim.cmd("vsplit")
+        target = vim.api.nvim_get_current_win()
+        vim.wo[target].winfixbuf = false
+    end
+    vim.api.nvim_win_set_buf(target, bufnr)
+    vim.api.nvim_set_current_win(target)
+    pcall(vim.api.nvim_win_set_cursor, target, { line, math.max(column - 1, 0) })
+    vim.cmd("normal! zv")
+end
+dap.defaults.fallback.switchbuf = dap_safe_switchbuf
+
 dap.configurations.cs = {
     {
         type = "coreclr",

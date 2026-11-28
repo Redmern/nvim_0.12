@@ -1,10 +1,15 @@
--- neotest + neotest-dotnet. Runs individual xUnit / nUnit / MSTest tests.
+-- neotest + neotest-vstest. Runs individual xUnit / nUnit / MSTest tests.
+-- Replaced neotest-dotnet: its solution root only matched *.sln (not *.slnx),
+-- yielding zero specs and a nil-index crash in its DAP path.
+-- Must be set before require("neotest-vstest").
+vim.g.neotest_vstest = {
+    -- passed straight to nvim-dap; "netcoredbg" adapter defined in dap.lua
+    dap_settings = { type = "netcoredbg", justMyCode = false },
+}
+
 require("neotest").setup({
     adapters = {
-        require("neotest-dotnet")({
-            dap = { args = { justMyCode = false }, adapter_name = "coreclr" },
-            discovery_root = "solution", -- treat the whole .sln/.slnx as one project
-        }),
+        require("neotest-vstest"),
     },
     output = { open_on_run = true },
     quickfix = { enabled = false },

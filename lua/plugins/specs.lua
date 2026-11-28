@@ -39,9 +39,9 @@ return {
     { src = "https://github.com/theHamsta/nvim-dap-virtual-text" },
     { src = "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim" },
 
-    -- Test runner (xUnit / nUnit via dotnet)
+    -- Test runner (xUnit / nUnit / MSTest via VSTest; supports .sln + .slnx)
     { src = "https://github.com/nvim-neotest/neotest" },
-    { src = "https://github.com/Issafalcon/neotest-dotnet" },
+    { src = "https://github.com/nsidorenco/neotest-vstest" },
 
     -- Completion (LSP-backed) + Supermaven AI ghost text
     { src = "https://github.com/saghen/blink.cmp" },
