@@ -72,6 +72,21 @@ if not in_fleet then
     vim.keymap.set("t", "<C-j>", term_nav(ss.move_cursor_down), { desc = "Window/pane down" })
     vim.keymap.set("t", "<C-k>", term_nav(ss.move_cursor_up), { desc = "Window/pane up" })
     vim.keymap.set("t", "<C-l>", term_nav(ss.move_cursor_right), { desc = "Window/pane right" })
+else
+    -- fleet-keys.lua only maps normal-mode focus, so inside a terminal (Claude
+    -- pane) Ctrl+h/j/k/l would go straight to the job and you couldn't leave.
+    -- Leave terminal mode and move when nvim has a split that way; at nvim's
+    -- edge pass the key through raw (fleet handles its own pane focus there).
+    for key, dir in pairs({ ["<C-h>"] = "h", ["<C-j>"] = "j", ["<C-k>"] = "k", ["<C-l>"] = "l" }) do
+        vim.keymap.set("t", key, function()
+            if vim.fn.winnr(dir) ~= vim.fn.winnr() then
+                vim.cmd("stopinsert")
+                vim.cmd("wincmd " .. dir)
+            else
+                vim.api.nvim_feedkeys(vim.keycode(key), "n", false)
+            end
+        end, { desc = "Window " .. dir })
+    end
 end
 
 -- Alt+h/j/k/l resizes the current split — in terminal mode too, so the Claude
