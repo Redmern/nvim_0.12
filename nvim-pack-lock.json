@@ -185,6 +185,10 @@
       "rev": "e27c67a856ce67cc968b773d01a35ec07459bb8b",
       "src": "https://github.com/Issafalcon/neotest-dotnet"
     },
+    "neotest-vstest": {
+      "rev": "de30c7978937d07e6d29ab7807a00fad1c61120b",
+      "src": "https://github.com/nsidorenco/neotest-vstest"
+    },
     "noice.nvim": {
       "rev": "7bfd942445fb63089b59f97ca487d605e715f155",
       "src": "https://github.com/folke/noice.nvim"
