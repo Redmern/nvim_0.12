@@ -53,9 +53,16 @@ vim.api.nvim_create_autocmd("FileType", {
         local lang = vim.treesitter.language.get_lang(ft) or ft
         if pcall(vim.treesitter.language.add, lang) then
             pcall(vim.treesitter.start, ev.buf, lang)
-            pcall(function()
-                vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            -- Only use treesitter indent where the language ships an indents.scm.
+            -- Without one (e.g. c_sharp) nvim-treesitter's indentexpr returns 0 and
+            -- every <CR> lands at column 0; leave the filetype's built-in indent
+            -- (cs → cindent) in place instead.
+            local has_indents = pcall(function()
+                assert(vim.treesitter.query.get(lang, "indents"))
             end)
+            if has_indents then
+                vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end
         end
     end,
 })
