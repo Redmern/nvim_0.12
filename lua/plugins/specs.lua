@@ -106,6 +106,9 @@ return {
     { src = "https://github.com/mrjones2014/smart-splits.nvim" },
     { src = "https://github.com/akinsho/toggleterm.nvim" },
 
+    -- Detect indent width (2/4/tab) per file so <CR> matches the file's style
+    { src = "https://github.com/NMAC427/guess-indent.nvim" },
+
     -- mini.* umbrella — single repo, multiple modules (ai, pairs, comment, surround)
     { src = "https://github.com/echasnovski/mini.nvim" },
 

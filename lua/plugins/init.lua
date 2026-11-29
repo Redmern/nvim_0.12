@@ -49,6 +49,7 @@ local full_modules = {
     "tabout", -- after blink: blink's <Tab> "fallback" step hands off to tabout's global map
     "tiny-inline-diagnostic",
     "tiny-code-action",
+    "guess-indent",
     "indent-blankline",
     "colorizer",
     "render-markdown",

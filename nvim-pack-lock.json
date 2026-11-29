@@ -88,6 +88,10 @@
       "rev": "154eb5ff5b96d0641307113fa385eaf0d36d9796",
       "src": "https://github.com/ellisonleao/gruvbox.nvim"
     },
+    "guess-indent.nvim": {
+      "rev": "84a4987ff36798c2fc1169cbaff67960aed9776f",
+      "src": "https://github.com/NMAC427/guess-indent.nvim"
+    },
     "hackerman.nvim": {
       "rev": "d7699ce7639686b8f3a5ae108b496a32ee5c076d",
       "src": "https://github.com/bjarneo/hackerman.nvim"
